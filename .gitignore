@@ -1,0 +1,19 @@
+# Folder to ignore
+node_modules
+dist
+target
+.ai_cli
+.rust-skills
+docs-local
+scripts
+others
+
+# Editor directories
+.vscode
+
+# For Zed
+.prettierignore
+
+*.local
+
+
