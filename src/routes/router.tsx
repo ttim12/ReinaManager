@@ -1,3 +1,4 @@
+import AccessTimeFilledRoundedIcon from "@mui/icons-material/AccessTimeFilledRounded";
 import CategoryIcon from "@mui/icons-material/Category";
 import GamesIcon from "@mui/icons-material/Games";
 import HomeIcon from "@mui/icons-material/Home";
@@ -25,6 +26,11 @@ const Detail = lazy(() =>
 const Collection = lazy(() =>
 	import("@/pages/CollectionPage").then((module) => ({
 		default: module.Collection,
+	})),
+);
+const GameTime = lazy(() =>
+	import("@/pages/GameTimePage").then((module) => ({
+		default: module.GameTimePage,
 	})),
 );
 const Settings = lazy(() =>
@@ -78,6 +84,12 @@ export const appRoutes: AppRoute[] = [
 		icon: <GamesIcon />,
 		navPattern: "libraries/:id",
 		component: Libraries,
+	},
+	{
+		path: "game-time",
+		title: "app.NAVIGATION.gameTime",
+		icon: <AccessTimeFilledRoundedIcon />,
+		component: GameTime,
 	},
 	{
 		path: "libraries/:id",

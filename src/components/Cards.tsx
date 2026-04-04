@@ -24,9 +24,13 @@ import {
 	useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import ViewAgendaRoundedIcon from "@mui/icons-material/ViewAgendaRounded";
+import ViewModuleRoundedIcon from "@mui/icons-material/ViewModuleRounded";
 import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import CardMedia from "@mui/material/CardMedia";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 import {
 	forwardRef,
 	memo,
@@ -78,6 +82,7 @@ interface CardItemProps extends React.HTMLAttributes<HTMLDivElement> {
 	displayName: string;
 	/** 是否启用延迟点击（用于区分单击和双击） */
 	useDelayedClick: boolean;
+	viewMode?: "poster" | "list";
 }
 
 /** SortableCardItem 组件的 Props（不包含 style 和 ref） */
@@ -323,6 +328,7 @@ export const CardItem = memo(
 				onLongPress,
 				displayName,
 				useDelayedClick,
+				viewMode = "poster",
 				...props
 			},
 			ref,
@@ -339,6 +345,65 @@ export const CardItem = memo(
 
 			const coverImage =
 				nsfwCoverReplace && isNsfw ? "/images/NR18.png" : getGameCover(card);
+			const releaseDate = card.date || "未知日期";
+			const developer = card.developer || "未知发行商";
+			const tags = (card.tags || []).slice(0, 3);
+
+			if (viewMode === "list") {
+				return (
+					<Card
+						ref={ref}
+						className={`w-full overflow-hidden border border-white/8 bg-[#12171d] transition-transform ${isActive ? "scale-[1.01] ring-1 ring-sky-500/50" : "scale-100"}`}
+						onContextMenu={onContextMenu}
+						{...props}
+					>
+						<CardActionArea
+							{...handlers}
+							className={`duration-100 hover:shadow-lg active:shadow-sm ${isLongPressing ? "ring-2 ring-blue-500 shadow-lg" : ""} ${isOverlay ? "shadow-lg scale-105" : ""}`}
+						>
+							<div className="relative flex items-center gap-3 bg-[#151a20] p-3">
+								<div
+									className="pointer-events-none absolute inset-0 opacity-80"
+									style={{
+										background: `radial-gradient(circle at top right, ${isActive ? "rgba(59,130,246,0.18)" : "rgba(255,255,255,0.03)"}, transparent 36%)`,
+									}}
+								/>
+								<img
+									src={coverImage}
+									alt={displayName}
+									className="relative h-22 w-16 shrink-0 rounded-3 object-cover ring-1 ring-white/10 shadow-[0_10px_24px_rgba(0,0,0,0.28)]"
+									draggable="false"
+								/>
+								<div className="relative min-w-0 flex-1 text-left">
+									<div
+										className={`truncate text-sm font-700 ${isActive ? "text-sky-300" : "text-white"}`}
+									>
+										{displayName}
+									</div>
+									<div className="mt-1 text-xs text-gray-400">
+										发布时间 {releaseDate}
+									</div>
+									<div className="mt-1 text-xs text-gray-400">
+										发行商 {developer}
+									</div>
+									{tags.length > 0 && (
+										<div className="mt-2 flex flex-wrap gap-1">
+											{tags.map((tag) => (
+												<span
+													key={tag}
+													className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-gray-300"
+												>
+													{tag}
+												</span>
+											))}
+										</div>
+									)}
+								</div>
+							</div>
+						</CardActionArea>
+					</Card>
+				);
+			}
 
 			return (
 				<Card
@@ -441,6 +506,12 @@ const Cards: React.FC<CardsProps> = ({ gamesData, categoryId }) => {
 		cardClickMode,
 		doubleClickLaunch,
 		longPressLaunch,
+		gameLibraryViewMode,
+		setGameLibraryViewMode,
+		gameLibraryColumnMode,
+		setGameLibraryColumnMode,
+		gameLibraryPosterColumns,
+		setGameLibraryPosterColumns,
 	} = useStore(
 		useShallow((s) => ({
 			selectedGameId: s.selectedGameId,
@@ -448,6 +519,12 @@ const Cards: React.FC<CardsProps> = ({ gamesData, categoryId }) => {
 			cardClickMode: s.cardClickMode,
 			doubleClickLaunch: s.doubleClickLaunch,
 			longPressLaunch: s.longPressLaunch,
+			gameLibraryViewMode: s.gameLibraryViewMode,
+			setGameLibraryViewMode: s.setGameLibraryViewMode,
+			gameLibraryColumnMode: s.gameLibraryColumnMode,
+			setGameLibraryColumnMode: s.setGameLibraryColumnMode,
+			gameLibraryPosterColumns: s.gameLibraryPosterColumns,
+			setGameLibraryPosterColumns: s.setGameLibraryPosterColumns,
 		})),
 	);
 	const { games: gamesFromFacade } = useGameListFacade();
@@ -546,6 +623,7 @@ const Cards: React.FC<CardsProps> = ({ gamesData, categoryId }) => {
 			isActive: selectedGameId === card.id,
 			displayName: getGameDisplayName(card, i18n.language),
 			useDelayedClick: cardClickMode === "navigate" && doubleClickLaunch,
+			viewMode: isLibraries ? gameLibraryViewMode : "poster",
 			onContextMenu: (e: React.MouseEvent) =>
 				card.id != null && handleContextMenu(e, card.id),
 			onClick: () => card.id != null && handleCardClick(card.id, card),
@@ -558,6 +636,8 @@ const Cards: React.FC<CardsProps> = ({ gamesData, categoryId }) => {
 			i18n.language,
 			cardClickMode,
 			doubleClickLaunch,
+			gameLibraryViewMode,
+			isLibraries,
 			handleContextMenu,
 			handleCardClick,
 			handleCardDoubleClick,
@@ -565,32 +645,113 @@ const Cards: React.FC<CardsProps> = ({ gamesData, categoryId }) => {
 		],
 	);
 
+	const libraryGridClass = useMemo(() => {
+		if (!isLibraries || gameLibraryViewMode === "poster") {
+			const posterColumnClass =
+				gameLibraryPosterColumns === 5
+					? "grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+					: gameLibraryPosterColumns === 6
+						? "grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4"
+						: gameLibraryPosterColumns === 8
+							? "grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4"
+							: "grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4";
+
+			return `flex-1 text-center ${posterColumnClass} p-4 ${isLibraries ? "pt-0" : ""}`;
+		}
+
+		if (gameLibraryColumnMode === 1) {
+			return "flex-1 grid grid-cols-1 gap-3 p-4 pt-0";
+		}
+
+		if (gameLibraryColumnMode === 3) {
+			return "flex-1 grid grid-cols-1 gap-3 p-4 pt-0 2xl:grid-cols-3";
+		}
+
+		return "flex-1 grid grid-cols-1 gap-3 p-4 pt-0 xl:grid-cols-2";
+	}, [
+		isLibraries,
+		gameLibraryColumnMode,
+		gameLibraryPosterColumns,
+		gameLibraryViewMode,
+	]);
+
+	const libraryViewControls = isLibraries ? (
+		<div className="flex items-center justify-end gap-1 px-4 pb-2 pt-1">
+			<Tooltip title="海报模式">
+				<IconButton
+					size="small"
+					color={gameLibraryViewMode === "poster" ? "primary" : "default"}
+					onClick={() => setGameLibraryViewMode("poster")}
+				>
+					<ViewModuleRoundedIcon fontSize="small" />
+				</IconButton>
+			</Tooltip>
+			<Tooltip title="列表模式">
+				<IconButton
+					size="small"
+					color={gameLibraryViewMode === "list" ? "primary" : "default"}
+					onClick={() => setGameLibraryViewMode("list")}
+				>
+					<ViewAgendaRoundedIcon fontSize="small" />
+				</IconButton>
+			</Tooltip>
+			{gameLibraryViewMode === "list" ? (
+				<div className="ml-2 flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.04] p-1">
+					{([1, 2, 3] as const).map((column) => (
+						<button
+							key={column}
+							type="button"
+							onClick={() => setGameLibraryColumnMode(column)}
+							className={`rounded-full px-2 py-1 text-xs transition-colors ${gameLibraryColumnMode === column ? "bg-sky-500 text-white" : "text-gray-300 hover:bg-white/[0.06]"}`}
+						>
+							{column}栏
+						</button>
+					))}
+				</div>
+			) : (
+				<div className="ml-2 flex items-center gap-1 rounded-full border border-white/8 bg-white/[0.04] p-1">
+					{([5, 6, 7, 8] as const).map((column) => (
+						<button
+							key={column}
+							type="button"
+							onClick={() => setGameLibraryPosterColumns(column)}
+							className={`rounded-full px-2 py-1 text-xs transition-colors ${gameLibraryPosterColumns === column ? "bg-sky-500 text-white" : "text-gray-300 hover:bg-white/[0.06]"}`}
+						>
+							{column}列
+						</button>
+					))}
+				</div>
+			)}
+		</div>
+	) : null;
+
 	// 卡片列表
 	const cardList = (
-		<div
-			className={`flex-1 text-center grid grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4 p-4 ${isLibraries ? "pt-0" : ""}`}
-		>
-			<RightMenu
-				id={menuPosition?.cardId}
-				isopen={Boolean(menuPosition)}
-				anchorPosition={
-					menuPosition
-						? { top: menuPosition.mouseY, left: menuPosition.mouseX }
-						: undefined
-				}
-				setAnchorEl={(value) => {
-					if (!value) closeMenu();
-				}}
-			/>
+		<div className="flex flex-1 flex-col">
+			{libraryViewControls}
+			<div className={libraryGridClass}>
+				<RightMenu
+					id={menuPosition?.cardId}
+					isopen={Boolean(menuPosition)}
+					anchorPosition={
+						menuPosition
+							? { top: menuPosition.mouseY, left: menuPosition.mouseX }
+							: undefined
+					}
+					setAnchorEl={(value) => {
+						if (!value) closeMenu();
+					}}
+				/>
 
-			{games.map((card) => {
-				const props = getCardProps(card);
-				return isSortable ? (
-					<SortableCardItem key={card.id} {...props} />
-				) : (
-					<CardItem key={card.id} {...props} />
-				);
-			})}
+				{games.map((card) => {
+					const props = getCardProps(card);
+					return isSortable ? (
+						<SortableCardItem key={card.id} {...props} />
+					) : (
+						<CardItem key={card.id} {...props} />
+					);
+				})}
+			</div>
 		</div>
 	);
 

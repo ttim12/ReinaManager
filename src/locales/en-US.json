@@ -19,9 +19,29 @@
 		"NAVIGATION": {
 			"collection": "Collection",
 			"gameLibrary": "Game Library ",
+			"gameTime": "Game Time",
 			"home": "Home",
 			"settings": "Settings"
 		}
+	},
+	"pages": {
+		"GameTime": {
+			"title": "Game Time",
+			"subtitle": "Browse your games ranked by total play time.",
+			"sortLabel": "Sort",
+			"sortByDuration": "By Total Time",
+			"sortByRecent": "By Last Played",
+			"columnLabel": "Columns",
+			"durationLabel": "Total Play Time",
+			"recentLabel": "Last Played",
+			"noPlayRecord": "No record",
+			"emptyTitle": "No game time data yet",
+			"emptyDescription": "Launch and play your local games, and real statistics will appear here automatically."
+		}
+	},
+	"home": {
+		"enterFullscreen": "Enter Fullscreen",
+		"exitFullscreen": "Exit Fullscreen"
 	},
 	"category": {
 		"playStatus": {

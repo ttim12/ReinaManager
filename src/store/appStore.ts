@@ -29,6 +29,12 @@ import { initializeGamePlayTracking } from "./gamePlayStore";
  */
 export interface AppState {
 	updateSort(option: SortOption, sortOrder: SortOrder): void;
+	gameLibraryViewMode: "poster" | "list";
+	setGameLibraryViewMode: (mode: "poster" | "list") => void;
+	gameLibraryColumnMode: 1 | 2 | 3;
+	setGameLibraryColumnMode: (mode: 1 | 2 | 3) => void;
+	gameLibraryPosterColumns: 5 | 6 | 7 | 8;
+	setGameLibraryPosterColumns: (mode: 5 | 6 | 7 | 8) => void;
 
 	// UI 状态
 	selectedGameId: number | null;
@@ -129,6 +135,18 @@ export interface AppState {
 export const useStore = create<AppState>()(
 	persist(
 		(set, get) => ({
+			gameLibraryViewMode: "poster",
+			setGameLibraryViewMode: (mode: "poster" | "list") => {
+				set({ gameLibraryViewMode: mode });
+			},
+			gameLibraryColumnMode: 2,
+			setGameLibraryColumnMode: (mode: 1 | 2 | 3) => {
+				set({ gameLibraryColumnMode: mode });
+			},
+			gameLibraryPosterColumns: 7,
+			setGameLibraryPosterColumns: (mode: 5 | 6 | 7 | 8) => {
+				set({ gameLibraryPosterColumns: mode });
+			},
 			// UI 状态
 			selectedGameId: null,
 			addModalOpen: false,
@@ -314,6 +332,9 @@ export const useStore = create<AppState>()(
 			name: "reina-manager-store",
 			// 可选：定义哪些字段需要持久化存储
 			partialize: (state) => ({
+				gameLibraryViewMode: state.gameLibraryViewMode,
+				gameLibraryColumnMode: state.gameLibraryColumnMode,
+				gameLibraryPosterColumns: state.gameLibraryPosterColumns,
 				// 排序偏好
 				sortOption: state.sortOption,
 				sortOrder: state.sortOrder,

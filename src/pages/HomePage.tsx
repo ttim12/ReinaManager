@@ -23,6 +23,8 @@
 import {
 	Notifications as ActivityIcon,
 	EmojiEvents as CompletedIcon,
+	FullscreenExitRounded as FullscreenExitIcon,
+	FullscreenRounded as FullscreenIcon,
 	SportsEsports as GamesIcon,
 	Storage as LocalIcon,
 	AddCircle as RecentlyAddedIcon,
@@ -45,11 +47,9 @@ import {
 	Skeleton,
 	Typography,
 } from "@mui/material";
-import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { GameTimeCard } from "@/components/GameTimeCard";
 import { useAllGameListFacade } from "@/hooks/features/games/useGameListFacade";
 import { usePlayTimeSummary } from "@/hooks/queries/useStats";
 import type { GameData } from "@/types";
@@ -60,7 +60,7 @@ import {
 	getGameCover,
 	getGameDisplayName,
 } from "@/utils/appUtils";
-import { getAllGameStatistics, getRecentSessionsForAllGames } from "@/utils/gameStats";
+import { getRecentSessionsForAllGames } from "@/utils/gameStats";
 
 /**
  * 最近游玩会话类型
@@ -221,12 +221,20 @@ export const Home: React.FC = () => {
 		activities: [],
 		loading: true,
 	});
+	const [isFullscreen, setIsFullscreen] = useState(false);
 
 	const { t, i18n } = useTranslation();
-	const { data: statsMap } = useQuery({
-		queryKey: ["stats", "allGameStatistics", "homeHeroCard"],
-		queryFn: getAllGameStatistics,
-	});
+
+	useEffect(() => {
+		const handleFullscreenChange = () => {
+			setIsFullscreen(Boolean(document.fullscreenElement));
+		};
+
+		document.addEventListener("fullscreenchange", handleFullscreenChange);
+		return () => {
+			document.removeEventListener("fullscreenchange", handleFullscreenChange);
+		};
+	}, []);
 
 	// 同步计算的数据 - 立即显示，无需 loading 状态
 	const gamesList = useMemo(
@@ -249,49 +257,6 @@ export const Home: React.FC = () => {
 			displayAllGames.filter((game) => game.clear === PlayStatus.PLAYED).length,
 		[displayAllGames],
 	);
-
-	const featuredGameTimeCard = useMemo(() => {
-		if (!statsMap || statsMap.size === 0 || displayAllGames.length === 0) {
-			return null;
-		}
-
-		let topGameId: number | null = null;
-		let topMinutes = 0;
-		let topSessionCount = 0;
-
-		for (const [gameId, stats] of statsMap.entries()) {
-			const totalMinutes = stats.total_time || 0;
-			if (totalMinutes > topMinutes) {
-				topGameId = gameId;
-				topMinutes = totalMinutes;
-				topSessionCount = stats.session_count || 0;
-			}
-		}
-
-		if (!topGameId || topMinutes <= 0) {
-			return null;
-		}
-
-		const topGame = displayAllGames.find((game) => game.id === topGameId);
-		if (!topGame) {
-			return null;
-		}
-
-		const maxMinutes = Math.max(
-			...Array.from(statsMap.values()).map((stats) => stats.total_time || 0),
-		);
-
-		return {
-			id: topGameId,
-			title: getGameDisplayName(topGame, i18n.language),
-			coverUrl: getGameCover(topGame),
-			totalPlayTime: formatPlayTime(topMinutes),
-			progress: maxMinutes > 0 ? (topMinutes / maxMinutes) * 100 : 0,
-			badge: "Top Played",
-			caption: t("home.title", "主页"),
-			metaValue: `${topSessionCount}次`,
-		};
-	}, [statsMap, displayAllGames, i18n.language, t]);
 
 	// 统计卡片数据 - 区分同步和异步数据
 	const statsCards = useMemo(
@@ -366,41 +331,71 @@ export const Home: React.FC = () => {
 		fetchActivityData();
 	}, [displayAllGames, i18n.language]);
 
+	const toggleFullscreen = async () => {
+		if (document.fullscreenElement) {
+			await document.exitFullscreen();
+			return;
+		}
+
+		await document.documentElement.requestFullscreen();
+	};
+
 	return (
-		<Box className="p-6 pt-4 flex flex-col gap-4">
-			<Typography variant="h4">{t("home.title", "主页")}</Typography>
-			{featuredGameTimeCard && (
+		<Box
+			className={
+				isFullscreen
+					? "min-h-screen bg-[#0d1117] p-8 pt-6 flex flex-col gap-6"
+					: "p-6 pt-4 flex flex-col gap-4"
+			}
+		>
+			<Box className="flex items-center justify-between gap-4">
+				<Typography variant={isFullscreen ? "h3" : "h4"}>
+					{t("home.title", "主页")}
+				</Typography>
 				<Box
-					component={Link}
-					to={`/libraries/${featuredGameTimeCard.id}`}
-					className="block text-inherit no-underline"
+					className="flex cursor-pointer select-none items-center gap-2 rounded-3 border border-white/10 bg-[#14181e] px-3 py-2 text-sm text-gray-200 transition-colors duration-200 hover:bg-[#1c222b]"
+					onClick={() => {
+						void toggleFullscreen();
+					}}
 				>
-					<GameTimeCard
-						coverUrl={featuredGameTimeCard.coverUrl}
-						title={featuredGameTimeCard.title}
-						totalPlayTime={featuredGameTimeCard.totalPlayTime}
-						progress={featuredGameTimeCard.progress}
-						badge={featuredGameTimeCard.badge}
-						caption={featuredGameTimeCard.caption}
-						metaLabel="Sessions"
-						metaValue={featuredGameTimeCard.metaValue}
-					/>
+					{isFullscreen ? (
+						<FullscreenExitIcon fontSize="small" />
+					) : (
+						<FullscreenIcon fontSize="small" />
+					)}
+					<Typography variant="body2">
+						{isFullscreen
+							? t("home.exitFullscreen", "退出全屏")
+							: t("home.enterFullscreen", "进入全屏")}
+					</Typography>
 				</Box>
-			)}
+			</Box>
 
 			{/* 数据统计卡片 */}
-			<Box className="grid grid-cols-12 gap-6">
+			<Box
+				className={
+					isFullscreen ? "grid grid-cols-12 gap-8" : "grid grid-cols-12 gap-6"
+				}
+			>
 				{statsCards.map((card) => (
 					<Box
 						key={card.title}
 						className="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-2"
 					>
-						<Card className="h-full shadow-md hover:shadow-lg transition-shadow">
+						<Card
+							className={
+								isFullscreen
+									? "h-full shadow-xl hover:shadow-2xl transition-shadow"
+									: "h-full shadow-md hover:shadow-lg transition-shadow"
+							}
+						>
 							<CardContent className="flex flex-col items-center text-center">
-								{card.icon}
+								<Box className={isFullscreen ? "text-3xl" : "text-2xl"}>
+									{card.icon}
+								</Box>
 								<Typography
 									title={String(card.value)}
-									variant="h6"
+									variant={isFullscreen ? "h5" : "h6"}
 									className="font-bold mb-1 w-full whitespace-nowrap overflow-hidden text-ellipsis"
 								>
 									{/* 异步数据显示 loading，同步数据直接显示 */}
@@ -410,7 +405,10 @@ export const Home: React.FC = () => {
 										card.value
 									)}
 								</Typography>
-								<Typography variant="body2" color="text.secondary">
+								<Typography
+									variant={isFullscreen ? "body1" : "body2"}
+									color="text.secondary"
+								>
 									{card.title}
 								</Typography>
 							</CardContent>
@@ -420,10 +418,16 @@ export const Home: React.FC = () => {
 			</Box>
 
 			{/* 详细信息卡片 */}
-			<Box className="grid grid-cols-12 gap-6">
+			<Box
+				className={
+					isFullscreen ? "grid grid-cols-12 gap-8" : "grid grid-cols-12 gap-6"
+				}
+			>
 				{/* 游戏仓库 */}
 				<Box className="col-span-12 md:col-span-6 lg:col-span-3">
-					<Card className="h-full shadow-md">
+					<Card
+						className={isFullscreen ? "h-full shadow-xl" : "h-full shadow-md"}
+					>
 						<CardContent>
 							<Box
 								component={Link}
@@ -463,7 +467,9 @@ export const Home: React.FC = () => {
 
 				{/* 动态 */}
 				<Box className="col-span-12 md:col-span-6 lg:col-span-3">
-					<Card className="h-full shadow-md">
+					<Card
+						className={isFullscreen ? "h-full shadow-xl" : "h-full shadow-md"}
+					>
 						<CardContent>
 							<Box className="flex items-center mb-3">
 								<ActivityIcon className="mr-2 text-purple-500" />
@@ -547,7 +553,9 @@ export const Home: React.FC = () => {
 
 				{/* 最近游玩 */}
 				<Box className="col-span-12 md:col-span-6 lg:col-span-3">
-					<Card className="h-full shadow-md">
+					<Card
+						className={isFullscreen ? "h-full shadow-xl" : "h-full shadow-md"}
+					>
 						<CardContent>
 							<Box className="flex items-center mb-3">
 								<RecentlyPlayedIcon className="mr-2 text-blue-500" />
@@ -602,7 +610,9 @@ export const Home: React.FC = () => {
 
 				{/* 最近添加 */}
 				<Box className="col-span-12 md:col-span-6 lg:col-span-3">
-					<Card className="h-full shadow-md">
+					<Card
+						className={isFullscreen ? "h-full shadow-xl" : "h-full shadow-md"}
+					>
 						<CardContent>
 							<Box className="flex items-center mb-3">
 								<RecentlyAddedIcon className="mr-2 text-green-500" />

@@ -19,9 +19,29 @@
 		"NAVIGATION": {
 			"collection": "コレクション",
 			"gameLibrary": "ゲームライブラリ ",
+			"gameTime": "プレイ時間",
 			"home": "ホーム",
 			"settings": "設定"
 		}
+	},
+	"pages": {
+		"GameTime": {
+			"title": "プレイ時間",
+			"subtitle": "総プレイ時間順にゲームを確認できます。",
+			"sortLabel": "並び替え",
+			"sortByDuration": "総時間順",
+			"sortByRecent": "最終プレイ順",
+			"columnLabel": "列数",
+			"durationLabel": "総プレイ時間",
+			"recentLabel": "最近プレイ",
+			"noPlayRecord": "記録なし",
+			"emptyTitle": "表示できるプレイ時間がまだありません",
+			"emptyDescription": "ローカルゲームを起動して遊ぶと、ここに実際の統計が自動表示されます。"
+		}
+	},
+	"home": {
+		"enterFullscreen": "全画面表示",
+		"exitFullscreen": "全画面終了"
 	},
 	"category": {
 		"playStatus": {

@@ -19,9 +19,29 @@
 		"NAVIGATION": {
 			"collection": "收藏夾",
 			"gameLibrary": "遊戲倉庫 ",
+			"gameTime": "遊戲時間",
 			"home": "首頁",
 			"settings": "設定"
 		}
+	},
+	"pages": {
+		"GameTime": {
+			"title": "遊戲時間",
+			"subtitle": "依照總遊玩時長查看你的遊戲排行。",
+			"sortLabel": "排序方式",
+			"sortByDuration": "按總時長",
+			"sortByRecent": "按遊玩日期",
+			"columnLabel": "顯示欄數",
+			"durationLabel": "總遊玩時長",
+			"recentLabel": "最近遊玩",
+			"noPlayRecord": "暫無紀錄",
+			"emptyTitle": "目前還沒有可顯示的遊戲時間",
+			"emptyDescription": "啟動並遊玩你的本地遊戲後，這裡會自動顯示真實統計資料。"
+		}
+	},
+	"home": {
+		"enterFullscreen": "進入全螢幕",
+		"exitFullscreen": "退出全螢幕"
 	},
 	"category": {
 		"playStatus": {
