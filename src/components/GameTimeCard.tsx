@@ -137,26 +137,3 @@ export function GameTimeCard({
 		</div>
 	);
 }
-
-export function GameTimeCardPreview() {
-	return (
-		<div className="w-full">
-			<GameTimeCard
-				coverUrl="/images/default.png"
-				title="樱之诗 - 在樱花之森上飞舞"
-				valueLabel="总游玩时长"
-				totalPlayTime="89.1h"
-				progress={72}
-				accentFrom="#00a2ff"
-				accentTo="#7ce3ff"
-				showMetaPanel
-				releaseDate="2015-10-23"
-				developer="枕"
-				tags={["校园", "剧情", "长篇"]}
-				enlarged
-			/>
-		</div>
-	);
-}
-
-export default GameTimeCardPreview;

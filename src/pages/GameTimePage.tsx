@@ -44,56 +44,6 @@ function getCardAccent(seed: number) {
 	return { accentFrom, accentTo };
 }
 
-const MOCK_GAME_NAMES = [
-	"樱之诗 - 在樱花之森上飞舞",
-	"相部屋",
-	"白日梦的构想图",
-	"苍之彼方的四重奏",
-	"千恋＊万花",
-	"星空铁道与白的旅行",
-	"魔女的夜宴",
-	"Summer Pockets",
-	"近月少女的礼仪",
-	"ATRI -My Dear Moments-",
-	"9-nine-九次九日九重色",
-	"喵斯快跑 特别篇",
-	"少女＊领域",
-	"命运石之门",
-	"白色相簿2",
-	"素晴日",
-	"海市蜃楼之馆",
-	"缘之空",
-	"初雪樱",
-	"沙耶之歌",
-] as const;
-
-function buildMockGames(): RankedGameItem[] {
-	return MOCK_GAME_NAMES.map((title, index) => {
-		const totalMinutes = 5400 - index * 180;
-		const firstPlayed = Math.floor(Date.now() / 1000) - (index + 20) * 86400;
-		return {
-			id: 100000 + index,
-			title,
-			coverUrl: "/images/default.png",
-			totalMinutes,
-			totalPlayTime: formatPlayTime(totalMinutes),
-			lastPlayed: Math.floor(Date.now() / 1000) - index * 86400,
-			firstPlayed,
-			releaseDate: `20${10 + (index % 10)}-0${(index % 9) + 1}-1${index % 9}`,
-			developer: ["枕", "ゆずソフト", "sprite", "AQUAPLUS", "Laplacian"][
-				index % 5
-			],
-			tags: [
-				["校园", "剧情", "恋爱"],
-				["科幻", "悬疑", "长篇"],
-				["青春", "音乐", "日常"],
-				["废萌", "喜剧", "甜系"],
-				["催泪", "群像", "冒险"],
-			][index % 5],
-		};
-	});
-}
-
 function getGridColumnsClass(columnMode: ColumnMode) {
 	switch (columnMode) {
 		case 1:
@@ -163,7 +113,7 @@ export const GameTimePage: React.FC = () => {
 
 	const rankedGames = useMemo<RankedGameItem[]>(() => {
 		if (!statsMap || statsMap.size === 0) {
-			return buildMockGames();
+			return [];
 		}
 
 		const gamesById = new Map(
@@ -199,7 +149,7 @@ export const GameTimePage: React.FC = () => {
 			.filter((item): item is NonNullable<typeof item> => Boolean(item))
 			.sort((a, b) => b.totalMinutes - a.totalMinutes);
 
-		return realGames.length > 0 ? realGames : buildMockGames();
+		return realGames;
 	}, [games, i18n.language, statsMap]);
 
 	const sortedGames = useMemo(() => {
