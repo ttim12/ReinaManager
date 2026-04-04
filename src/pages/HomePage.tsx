@@ -45,9 +45,11 @@ import {
 	Skeleton,
 	Typography,
 } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { GameTimeCard } from "@/components/GameTimeCard";
 import { useAllGameListFacade } from "@/hooks/features/games/useGameListFacade";
 import { usePlayTimeSummary } from "@/hooks/queries/useStats";
 import type { GameData } from "@/types";
@@ -58,7 +60,7 @@ import {
 	getGameCover,
 	getGameDisplayName,
 } from "@/utils/appUtils";
-import { getRecentSessionsForAllGames } from "@/utils/gameStats";
+import { getAllGameStatistics, getRecentSessionsForAllGames } from "@/utils/gameStats";
 
 /**
  * 最近游玩会话类型
@@ -221,6 +223,10 @@ export const Home: React.FC = () => {
 	});
 
 	const { t, i18n } = useTranslation();
+	const { data: statsMap } = useQuery({
+		queryKey: ["stats", "allGameStatistics", "homeHeroCard"],
+		queryFn: getAllGameStatistics,
+	});
 
 	// 同步计算的数据 - 立即显示，无需 loading 状态
 	const gamesList = useMemo(
@@ -243,6 +249,49 @@ export const Home: React.FC = () => {
 			displayAllGames.filter((game) => game.clear === PlayStatus.PLAYED).length,
 		[displayAllGames],
 	);
+
+	const featuredGameTimeCard = useMemo(() => {
+		if (!statsMap || statsMap.size === 0 || displayAllGames.length === 0) {
+			return null;
+		}
+
+		let topGameId: number | null = null;
+		let topMinutes = 0;
+		let topSessionCount = 0;
+
+		for (const [gameId, stats] of statsMap.entries()) {
+			const totalMinutes = stats.total_time || 0;
+			if (totalMinutes > topMinutes) {
+				topGameId = gameId;
+				topMinutes = totalMinutes;
+				topSessionCount = stats.session_count || 0;
+			}
+		}
+
+		if (!topGameId || topMinutes <= 0) {
+			return null;
+		}
+
+		const topGame = displayAllGames.find((game) => game.id === topGameId);
+		if (!topGame) {
+			return null;
+		}
+
+		const maxMinutes = Math.max(
+			...Array.from(statsMap.values()).map((stats) => stats.total_time || 0),
+		);
+
+		return {
+			id: topGameId,
+			title: getGameDisplayName(topGame, i18n.language),
+			coverUrl: getGameCover(topGame),
+			totalPlayTime: formatPlayTime(topMinutes),
+			progress: maxMinutes > 0 ? (topMinutes / maxMinutes) * 100 : 0,
+			badge: "Top Played",
+			caption: t("home.title", "主页"),
+			metaValue: `${topSessionCount}次`,
+		};
+	}, [statsMap, displayAllGames, i18n.language, t]);
 
 	// 统计卡片数据 - 区分同步和异步数据
 	const statsCards = useMemo(
@@ -320,6 +369,24 @@ export const Home: React.FC = () => {
 	return (
 		<Box className="p-6 pt-4 flex flex-col gap-4">
 			<Typography variant="h4">{t("home.title", "主页")}</Typography>
+			{featuredGameTimeCard && (
+				<Box
+					component={Link}
+					to={`/libraries/${featuredGameTimeCard.id}`}
+					className="block text-inherit no-underline"
+				>
+					<GameTimeCard
+						coverUrl={featuredGameTimeCard.coverUrl}
+						title={featuredGameTimeCard.title}
+						totalPlayTime={featuredGameTimeCard.totalPlayTime}
+						progress={featuredGameTimeCard.progress}
+						badge={featuredGameTimeCard.badge}
+						caption={featuredGameTimeCard.caption}
+						metaLabel="Sessions"
+						metaValue={featuredGameTimeCard.metaValue}
+					/>
+				</Box>
+			)}
 
 			{/* 数据统计卡片 */}
 			<Box className="grid grid-cols-12 gap-6">

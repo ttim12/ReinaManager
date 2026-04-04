@@ -17,3 +17,15 @@ others
 *.local
 
 
+node_modules/
+dist/
+src-tauri/target/
+.pnpm-store/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.exe
+*.msi
+*.zip
+*.7z
