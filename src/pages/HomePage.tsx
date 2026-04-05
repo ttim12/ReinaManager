@@ -47,6 +47,7 @@ import {
 	Skeleton,
 	Typography,
 } from "@mui/material";
+import { useColorScheme } from "@mui/material/styles";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -205,6 +206,9 @@ async function getGameActivities(
 }
 
 export const Home: React.FC = () => {
+	const { mode, systemMode } = useColorScheme();
+	const resolvedMode = mode === "system" ? systemMode : mode;
+	const isDarkMode = resolvedMode !== "light";
 	const displayAllGames = useAllGameListFacade();
 	const { totalPlayTime, weekPlayTime, todayPlayTime, isLoading } =
 		usePlayTimeSummary();
@@ -344,7 +348,7 @@ export const Home: React.FC = () => {
 		<Box
 			className={
 				isFullscreen
-					? "min-h-screen bg-[#0d1117] p-8 pt-6 flex flex-col gap-6"
+					? `min-h-screen p-8 pt-6 flex flex-col gap-6 ${isDarkMode ? "bg-[#0d1117]" : "bg-[#f6f8fb]"}`
 					: "p-6 pt-4 flex flex-col gap-4"
 			}
 		>
@@ -353,7 +357,11 @@ export const Home: React.FC = () => {
 					{t("home.title", "主页")}
 				</Typography>
 				<Box
-					className="flex cursor-pointer select-none items-center gap-2 rounded-3 border border-white/10 bg-[#14181e] px-3 py-2 text-sm text-gray-200 transition-colors duration-200 hover:bg-[#1c222b]"
+					className={`flex cursor-pointer select-none items-center gap-2 rounded-3 border px-3 py-2 text-sm transition-colors duration-200 ${
+						isDarkMode
+							? "border-white/10 bg-[#14181e] text-gray-200 hover:bg-[#1c222b]"
+							: "border-black/10 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
+					}`}
 					onClick={() => {
 						void toggleFullscreen();
 					}}

@@ -1,5 +1,6 @@
 import AccessTimeFilledRoundedIcon from "@mui/icons-material/AccessTimeFilledRounded";
 import { Box, Button, ButtonGroup, Skeleton, Typography } from "@mui/material";
+import { useColorScheme } from "@mui/material/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -107,6 +108,9 @@ function formatPlayDate(timestamp: number): string {
 
 export const GameTimePage: React.FC = () => {
 	const { t, i18n } = useTranslation();
+	const { mode, systemMode } = useColorScheme();
+	const resolvedMode = mode === "system" ? systemMode : mode;
+	const isDarkMode = resolvedMode !== "light";
 	const games = useAllGameListFacade();
 	const [sortMode, setSortMode] = useState<SortMode>("duration");
 	const [columnMode, setColumnMode] = useState<ColumnMode>(2);
@@ -203,7 +207,13 @@ export const GameTimePage: React.FC = () => {
 				{t("pages.GameTime.subtitle", "按总游玩时长查看你的游戏排行。")}
 			</Typography>
 
-			<Box className="flex flex-col gap-3 rounded-4 border border-white/8 bg-[#14181e] px-4 py-3 xl:flex-row xl:items-center xl:justify-between">
+			<Box
+				className={`flex flex-col gap-3 rounded-4 border px-4 py-3 xl:flex-row xl:items-center xl:justify-between ${
+					isDarkMode
+						? "border-white/8 bg-[#14181e]"
+						: "border-black/10 bg-white shadow-[0_12px_28px_rgba(15,23,42,0.06)]"
+				}`}
+			>
 				<Box className="flex flex-col gap-2">
 					<Typography
 						variant="caption"
@@ -300,8 +310,17 @@ export const GameTimePage: React.FC = () => {
 					})}
 				</Box>
 			) : (
-				<Box className="rounded-4 border border-dashed border-white/12 bg-[#161a20] px-5 py-8 text-center text-gray-400">
-					<Typography variant="h6" className="mb-2 text-gray-200">
+				<Box
+					className={`rounded-4 border border-dashed px-5 py-8 text-center ${
+						isDarkMode
+							? "border-white/12 bg-[#161a20] text-gray-400"
+							: "border-slate-300 bg-slate-50 text-slate-500"
+					}`}
+				>
+					<Typography
+						variant="h6"
+						className={`mb-2 ${isDarkMode ? "text-gray-200" : "text-slate-700"}`}
+					>
 						{t("pages.GameTime.emptyTitle", "还没有可显示的游戏时间")}
 					</Typography>
 					<Typography variant="body2" color="text.secondary">

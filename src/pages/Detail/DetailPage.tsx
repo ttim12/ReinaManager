@@ -29,6 +29,7 @@ import {
 	Tabs,
 	Typography,
 } from "@mui/material";
+import { useColorScheme } from "@mui/material/styles";
 import { PageContainer } from "@toolpad/core/PageContainer";
 import { useActivePage } from "@toolpad/core/useActivePage";
 import {
@@ -110,6 +111,9 @@ const TabPanel = (props: TabPanelProps) => {
 export const Detail: React.FC = () => {
 	const id = Number(useLocation().pathname.split("/").pop());
 	const { t } = useTranslation();
+	const { mode, systemMode } = useColorScheme();
+	const resolvedMode = mode === "system" ? systemMode : mode;
+	const isDarkMode = resolvedMode !== "light";
 	const navigate = useNavigate();
 	const {
 		metadataTranslation,
@@ -363,7 +367,11 @@ export const Detail: React.FC = () => {
 							<IconButton
 								size="small"
 								onClick={() => setIsBackgroundExpanded((prev) => !prev)}
-								className="bg-black/35 text-white hover:bg-black/55"
+								className={
+									isDarkMode
+										? "bg-black/35 text-white hover:bg-black/55"
+										: "bg-white/82 text-slate-700 shadow-sm hover:bg-white"
+								}
 							>
 								<ExpandMoreIcon
 									className={

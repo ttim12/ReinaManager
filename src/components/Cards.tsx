@@ -30,6 +30,7 @@ import Card from "@mui/material/Card";
 import CardActionArea from "@mui/material/CardActionArea";
 import CardMedia from "@mui/material/CardMedia";
 import IconButton from "@mui/material/IconButton";
+import { useColorScheme } from "@mui/material/styles";
 import Tooltip from "@mui/material/Tooltip";
 import {
 	forwardRef,
@@ -335,6 +336,9 @@ export const CardItem = memo(
 		) => {
 			const nsfwCoverReplace = useStore((s) => s.nsfwCoverReplace);
 			const isNsfw = getGameNsfwStatus(card);
+			const { mode, systemMode } = useColorScheme();
+			const resolvedMode = mode === "system" ? systemMode : mode;
+			const isDarkMode = resolvedMode !== "light";
 
 			const { isLongPressing, handlers } = useCardInteraction({
 				onClick,
@@ -353,7 +357,11 @@ export const CardItem = memo(
 				return (
 					<Card
 						ref={ref}
-						className={`w-full overflow-hidden border border-white/8 bg-[#12171d] transition-transform ${isActive ? "scale-[1.01] ring-1 ring-sky-500/50" : "scale-100"}`}
+						className={`w-full overflow-hidden border transition-transform ${
+							isDarkMode
+								? "border-white/8 bg-[#12171d]"
+								: "border-black/10 bg-white shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
+						} ${isActive ? "scale-[1.01] ring-1 ring-sky-500/50" : "scale-100"}`}
 						onContextMenu={onContextMenu}
 						{...props}
 					>
@@ -361,7 +369,11 @@ export const CardItem = memo(
 							{...handlers}
 							className={`duration-100 hover:shadow-lg active:shadow-sm ${isLongPressing ? "ring-2 ring-blue-500 shadow-lg" : ""} ${isOverlay ? "shadow-lg scale-105" : ""}`}
 						>
-							<div className="relative flex items-center gap-3 bg-[#151a20] p-3">
+							<div
+								className={`relative flex items-center gap-3 p-3 ${
+									isDarkMode ? "bg-[#151a20]" : "bg-[#f8fafc]"
+								}`}
+							>
 								<div
 									className="pointer-events-none absolute inset-0 opacity-80"
 									style={{
@@ -371,19 +383,31 @@ export const CardItem = memo(
 								<img
 									src={coverImage}
 									alt={displayName}
-									className="relative h-22 w-16 shrink-0 rounded-3 object-cover ring-1 ring-white/10 shadow-[0_10px_24px_rgba(0,0,0,0.28)]"
+									className={`relative h-22 w-16 shrink-0 rounded-3 object-cover shadow-[0_10px_24px_rgba(0,0,0,0.18)] ${
+										isDarkMode ? "ring-1 ring-white/10" : "ring-1 ring-black/8"
+									}`}
 									draggable="false"
 								/>
 								<div className="relative min-w-0 flex-1 text-left">
 									<div
-										className={`truncate text-sm font-700 ${isActive ? "text-sky-300" : "text-white"}`}
+										className={`truncate text-sm font-700 ${
+											isActive
+												? "text-sky-500"
+												: isDarkMode
+													? "text-white"
+													: "text-slate-900"
+										}`}
 									>
 										{displayName}
 									</div>
-									<div className="mt-1 text-xs text-gray-400">
+									<div
+										className={`mt-1 text-xs ${isDarkMode ? "text-gray-400" : "text-slate-500"}`}
+									>
 										发布时间 {releaseDate}
 									</div>
-									<div className="mt-1 text-xs text-gray-400">
+									<div
+										className={`mt-1 text-xs ${isDarkMode ? "text-gray-400" : "text-slate-500"}`}
+									>
 										发行商 {developer}
 									</div>
 									{tags.length > 0 && (
@@ -391,7 +415,11 @@ export const CardItem = memo(
 											{tags.map((tag) => (
 												<span
 													key={tag}
-													className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-gray-300"
+													className={`rounded-full px-2 py-0.5 text-[11px] ${
+														isDarkMode
+															? "bg-white/[0.06] text-gray-300"
+															: "bg-slate-100 text-slate-600"
+													}`}
 												>
 													{tag}
 												</span>
