@@ -13,6 +13,7 @@ import {
 	getDiff,
 	getGameDisplayName,
 	getGameNsfwStatus,
+	normalizeGameBackgroundPosition,
 } from "@/utils/appUtils";
 import { resolveCloudPlayStatus } from "@/utils/cloudCollectionSync";
 import i18n from "@/utils/i18n";
@@ -22,6 +23,8 @@ export interface GameInfoUpdateDraft {
 	newName: string;
 	language: string;
 	newImageExt?: string | null;
+	newBackgroundImageExt?: string | null;
+	newBackgroundPosition?: string;
 	newAliases?: string[];
 	newSummary?: string;
 	newTags?: string[];
@@ -287,6 +290,25 @@ export function buildGameInfoUpdatePayload(
 	if (draft.newImageExt !== undefined) {
 		nextCustomData.image = draft.newImageExt;
 		customDataChanged = true;
+	}
+
+	if (draft.newBackgroundImageExt !== undefined) {
+		nextCustomData.background_image = draft.newBackgroundImageExt;
+		customDataChanged = true;
+	}
+
+	if (draft.newBackgroundPosition !== undefined) {
+		const normalizedBackgroundPosition = normalizeGameBackgroundPosition(
+			draft.newBackgroundPosition,
+		);
+		const positionDiff = getDiff(
+			normalizedBackgroundPosition,
+			normalizeGameBackgroundPosition(currentCustomData.background_position),
+		);
+		if (positionDiff !== undefined) {
+			nextCustomData.background_position = positionDiff;
+			customDataChanged = true;
+		}
 	}
 
 	if (draft.newAliases !== undefined) {

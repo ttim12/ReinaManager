@@ -98,6 +98,8 @@ export interface AppState {
 	// TAG翻译功能
 	tagTranslation: boolean;
 	setTagTranslation: (enabled: boolean) => void;
+	metadataTranslation: boolean;
+	setMetadataTranslation: (enabled: boolean) => void;
 
 	// 收藏同步开关
 	syncBgmCollection: boolean;
@@ -220,6 +222,10 @@ export const useStore = create<AppState>()(
 			tagTranslation: false,
 			setTagTranslation: (enabled: boolean) => {
 				set({ tagTranslation: enabled });
+			},
+			metadataTranslation: true,
+			setMetadataTranslation: (enabled: boolean) => {
+				set({ metadataTranslation: enabled });
 			},
 
 			// 收藏同步开关（默认关闭）
@@ -354,6 +360,7 @@ export const useStore = create<AppState>()(
 				longPressLaunch: state.longPressLaunch,
 				// VNDB标签翻译
 				tagTranslation: state.tagTranslation,
+				metadataTranslation: state.metadataTranslation,
 				// 收藏同步开关
 				syncBgmCollection: state.syncBgmCollection,
 				syncVndbCollection: state.syncVndbCollection,

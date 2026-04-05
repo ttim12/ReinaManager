@@ -486,6 +486,83 @@ export const getGameCover = (game: GameData): string => {
 	return "/images/default.png";
 };
 
+export const getGameBackground = (game: GameData): string | null => {
+	if (game.custom_data?.background_image && game.id) {
+		const customCoverFolder = getcustomCoverFolder(game.id);
+		if (customCoverFolder) {
+			const customBackgroundPath = join(
+				customCoverFolder,
+				`background_${game.id}_${game.custom_data.background_image}`,
+			);
+
+			try {
+				return convertFileSrc(customBackgroundPath);
+			} catch (error) {
+				console.error("转换自定义背景路径失败:", error);
+			}
+		}
+	}
+
+	return null;
+};
+
+const DEFAULT_GAME_BACKGROUND_POSITION = 50;
+
+const clampBackgroundPositionValue = (value: number): number => {
+	if (!Number.isFinite(value)) {
+		return DEFAULT_GAME_BACKGROUND_POSITION;
+	}
+
+	return Math.max(0, Math.min(100, value));
+};
+
+export const formatGameBackgroundPosition = (value: number): string => {
+	return `50% ${clampBackgroundPositionValue(value)}%`;
+};
+
+export const getGameBackgroundPositionValue = (
+	position?: string | null,
+): number => {
+	if (!position) {
+		return DEFAULT_GAME_BACKGROUND_POSITION;
+	}
+
+	const normalized = position.trim().toLowerCase();
+	if (normalized === "center top") {
+		return 0;
+	}
+	if (normalized === "center center") {
+		return 50;
+	}
+	if (normalized === "center bottom") {
+		return 100;
+	}
+
+	const centerMatch = normalized.match(/^(?:center|50%)\s+(-?\d+(?:\.\d+)?)%$/);
+	if (centerMatch) {
+		return clampBackgroundPositionValue(Number(centerMatch[1]));
+	}
+
+	const percentageMatch = normalized.match(
+		/^(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%$/,
+	);
+	if (percentageMatch) {
+		return clampBackgroundPositionValue(Number(percentageMatch[2]));
+	}
+
+	return DEFAULT_GAME_BACKGROUND_POSITION;
+};
+
+export const normalizeGameBackgroundPosition = (
+	position?: string | null,
+): string => {
+	return formatGameBackgroundPosition(getGameBackgroundPositionValue(position));
+};
+
+export const getGameBackgroundPosition = (game: GameData): string => {
+	return normalizeGameBackgroundPosition(game.custom_data?.background_position);
+};
+
 /**
  * 更新游戏状态的通用函数
  * @param gameId 游戏ID

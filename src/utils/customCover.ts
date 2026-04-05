@@ -112,3 +112,56 @@ export const uploadSelectedImage = async (
 		);
 	}
 };
+
+export const uploadSelectedBackgroundImage = async (
+	gameId: number,
+	imagePath: string,
+): Promise<string> => {
+	try {
+		const fileName = basename(imagePath);
+		const extension = getFileExtension(fileName);
+		const customCoverFolder = getcustomCoverFolder(gameId);
+		if (!customCoverFolder) {
+			throw new Error("资源目录路径未初始化");
+		}
+
+		const timestamp = Date.now();
+		const versionedFileName = `${extension}_${timestamp}`;
+		const targetPath = join(
+			customCoverFolder,
+			`background_${gameId}_${versionedFileName}`,
+		);
+
+		try {
+			await deleteGameCustomBackgrounds(gameId);
+		} catch (error) {
+			console.warn(
+				`删除旧背景文件失败（可能没有旧文件）: ${toError(error, "删除旧背景文件失败").message}`,
+			);
+		}
+
+		await fileService.copyFile(imagePath, targetPath);
+		return versionedFileName;
+	} catch (error) {
+		throw new Error(
+			`Custom background upload failed: ${toError(error, "Custom background upload failed").message}`,
+		);
+	}
+};
+
+export const deleteGameCustomBackgrounds = async (
+	gameId: number,
+): Promise<void> => {
+	const customCoverFolder = getcustomCoverFolder(gameId);
+	if (!customCoverFolder) {
+		throw new Error("资源目录路径未初始化");
+	}
+
+	try {
+		await fileService.deleteGameBackgrounds(gameId, customCoverFolder);
+	} catch (error) {
+		throw new Error(
+			`Custom background delete failed: ${toError(error, "Custom background delete failed").message}`,
+		);
+	}
+};

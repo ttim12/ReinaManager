@@ -8,6 +8,8 @@ import { GameTimeCard } from "@/components/GameTimeCard";
 import { useAllGameListFacade } from "@/hooks/features/games/useGameListFacade";
 import {
 	formatPlayTime,
+	getGameBackground,
+	getGameBackgroundPosition,
 	getGameCover,
 	getGameDisplayName,
 } from "@/utils/appUtils";
@@ -17,6 +19,8 @@ interface RankedGameItem {
 	id: number;
 	title: string;
 	coverUrl: string;
+	backgroundUrl?: string | null;
+	backgroundPosition?: string;
 	totalMinutes: number;
 	totalPlayTime: string;
 	lastPlayed: number;
@@ -105,14 +109,14 @@ export const GameTimePage: React.FC = () => {
 	const { t, i18n } = useTranslation();
 	const games = useAllGameListFacade();
 	const [sortMode, setSortMode] = useState<SortMode>("duration");
-	const [columnMode, setColumnMode] = useState<ColumnMode>(1);
+	const [columnMode, setColumnMode] = useState<ColumnMode>(2);
 	const { data: statsMap, isLoading } = useQuery({
 		queryKey: ["stats", "allGameStatistics", "gameTimePage"],
 		queryFn: getAllGameStatistics,
 	});
 
 	const rankedGames = useMemo<RankedGameItem[]>(() => {
-		if (!statsMap || statsMap.size === 0) {
+		if (!games || games.length === 0) {
 			return [];
 		}
 
@@ -122,21 +126,25 @@ export const GameTimePage: React.FC = () => {
 				.map((game) => [game.id as number, game]),
 		);
 
-		const realGames = Array.from(statsMap.entries())
+		const gamesWithStats = new Set<number>();
+
+		const rankedFromStats = Array.from(statsMap?.entries() ?? [])
 			.map(([gameId, stats]) => {
 				const game = gamesById.get(gameId);
 				const totalMinutes = stats?.total_time ?? 0;
 
-				if (!gameId) {
+				if (!gameId || !game) {
 					return null;
 				}
 
+				gamesWithStats.add(gameId);
+
 				return {
 					id: gameId,
-					title: game
-						? getGameDisplayName(game, i18n.language)
-						: `游戏 #${gameId}`,
-					coverUrl: game ? getGameCover(game) : "/images/default.png",
+					title: getGameDisplayName(game, i18n.language),
+					coverUrl: getGameCover(game),
+					backgroundUrl: getGameBackground(game),
+					backgroundPosition: getGameBackgroundPosition(game),
 					totalMinutes,
 					totalPlayTime: formatPlayTime(totalMinutes),
 					lastPlayed: stats?.last_played ?? 0,
@@ -149,7 +157,25 @@ export const GameTimePage: React.FC = () => {
 			.filter((item): item is NonNullable<typeof item> => Boolean(item))
 			.sort((a, b) => b.totalMinutes - a.totalMinutes);
 
-		return realGames;
+		const zeroMinuteGames = Array.from(gamesById.entries())
+			.filter(([gameId]) => !gamesWithStats.has(gameId))
+			.map(([gameId, game]) => ({
+				id: gameId,
+				title: getGameDisplayName(game, i18n.language),
+				coverUrl: getGameCover(game),
+				backgroundUrl: getGameBackground(game),
+				backgroundPosition: getGameBackgroundPosition(game),
+				totalMinutes: 0,
+				totalPlayTime: formatPlayTime(0),
+				lastPlayed: 0,
+				firstPlayed: 0,
+				releaseDate: game.date,
+				developer: game.developer,
+				tags: game.tags,
+			}))
+			.sort((a, b) => a.title.localeCompare(b.title, i18n.language));
+
+		return [...rankedFromStats, ...zeroMinuteGames];
 	}, [games, i18n.language, statsMap]);
 
 	const sortedGames = useMemo(() => {
@@ -262,6 +288,8 @@ export const GameTimePage: React.FC = () => {
 									}
 									accentFrom={accentFrom}
 									accentTo={accentTo}
+									backgroundUrl={game.backgroundUrl}
+									backgroundPosition={game.backgroundPosition}
 									showMetaPanel={showMetaPanel}
 									releaseDate={game.releaseDate}
 									developer={game.developer}

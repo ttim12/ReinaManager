@@ -117,6 +117,8 @@ export interface YmgalData {
  */
 export interface CustomData {
 	image?: Nullable<string>;
+	background_image?: Nullable<string>;
+	background_position?: Nullable<string>;
 	name?: Nullable<string>;
 	aliases?: Nullable<string[]>;
 	summary?: Nullable<string>;

@@ -457,6 +457,7 @@
 				"enterGameNote": "Please enter game note",
 				"gamePath": "Game Path",
 				"hasCustomCover": "Custom cover set",
+				"hasCustomBackground": "Custom background set",
 				"invalidGameId": "Invalid game ID",
 				"localPath": "Executable Path",
 				"noteHelperText": "You can set a custom display name for the game, leave blank to use the default name",
@@ -464,6 +465,14 @@
 				"previewSelected": "New image selected, will take effect after saving",
 				"releaseDate": "Release Date",
 				"releaseDateHelperText": "The game's original release date",
+				"selectBackground": "Select Background",
+				"removeBackground": "Remove Background",
+				"expandBackground": "Expand Background",
+				"collapseBackground": "Collapse Background",
+				"backgroundPositionLabel": "Background Focus Position",
+				"backgroundTop": "Top",
+				"backgroundCenter": "Center",
+				"backgroundBottom": "Bottom",
 				"removeCustomCover": "Remove Custom Cover",
 				"saveAllChanges": "Save All Changes",
 				"saveGameInfoFailed": "Failed to save game info",
@@ -487,7 +496,13 @@
 			"playTimeChart": "Play Time Chart",
 			"releaseDate": "Release Date",
 			"todayPlayTime": "Today's Play Time",
-			"totalPlayTime": "Total Play Time"
+			"totalPlayTime": "Total Play Time",
+			"summaryTranslationPending": "Trying to translate the summary online. If the service is unavailable, the original text will be shown.",
+			"summaryTranslationFailed": "Online translation failed, showing the original text.",
+			"summaryTranslationReady": "Summary translation is ready.",
+			"summaryTranslationIdle": "You can try translating this summary online.",
+			"retryTranslation": "Retry Translation",
+			"forceTranslate": "Force Translate"
 		},
 		"Settings": {
 			"about": {
@@ -616,6 +631,10 @@
 			"tagTranslation": {
 				"description": "Enable Chinese translation for game tags",
 				"title": "TAG Translation"
+			},
+			"metadataTranslation": {
+				"description": "Prefer built-in lightweight Chinese translation for developers, aliases, and summary glossary terms",
+				"title": "Light Metadata Translation"
 			},
 			"timeTrackingMode": {
 				"description": "Select how game time is calculated, affecting time display and statistics recording.",

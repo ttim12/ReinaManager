@@ -491,6 +491,51 @@ pub async fn delete_game_covers(game_id: u32, covers_dir: String) -> Result<(), 
     Ok(())
 }
 
+/// 删除指定游戏的所有自定义背景文件，但保留封面目录
+#[command]
+pub async fn delete_game_backgrounds(game_id: u32, covers_dir: String) -> Result<(), String> {
+    let dir_path = Path::new(&covers_dir);
+
+    if !dir_path.exists() {
+        return Ok(());
+    }
+
+    let expected_folder_name = format!("game_{}", game_id);
+    let dir_name = dir_path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+
+    if dir_name != expected_folder_name {
+        return Err(format!(
+            "背景目录与游戏ID不匹配: game_id={}, covers_dir={}",
+            game_id, covers_dir
+        ));
+    }
+
+    let expected_file_prefix = format!("background_{}_", game_id);
+    let entries = fs::read_dir(dir_path).map_err(|e| format!("无法读取背景目录: {}", e))?;
+
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("读取目录项失败: {}", e))?;
+        let path = entry.path();
+
+        if !path.is_file() {
+            continue;
+        }
+
+        let file_name = entry.file_name();
+        let file_name_str = file_name.to_string_lossy();
+        if !file_name_str.starts_with(&expected_file_prefix) {
+            continue;
+        }
+
+        fs::remove_file(&path).map_err(|e| format!("无法删除自定义背景文件: {}", e))?;
+    }
+
+    Ok(())
+}
+
 /// 删除指定游戏的封面目录（包含云端缓存和自定义封面）
 pub async fn delete_game_cover_dir(game_id: i32) -> Result<(), String> {
     let game_cover_dir = reina_path::get_base_data_dir()?

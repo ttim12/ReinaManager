@@ -70,6 +70,13 @@ class FileService extends BaseService {
 		return this.invoke<void>("delete_game_covers", { gameId, coversDir });
 	}
 
+	async deleteGameBackgrounds(
+		gameId: number,
+		coversDir: string,
+	): Promise<void> {
+		return this.invoke<void>("delete_game_backgrounds", { gameId, coversDir });
+	}
+
 	/**
 	 * 删除本地的云端封面缓存
 	 */

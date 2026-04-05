@@ -19,6 +19,14 @@ pub struct CustomData {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
 
+    /// 自定义背景图片路径或 URL
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background_image: Option<String>,
+
+    /// 自定义背景裁切焦点位置（如 center top / center center / center bottom）
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background_position: Option<String>,
+
     /// 自定义名称
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,

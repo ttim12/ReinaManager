@@ -17,10 +17,13 @@
  * - react-router
  */
 
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
 	Box,
+	Button,
 	Chip,
 	CircularProgress,
+	IconButton,
 	Stack,
 	Tab,
 	Tabs,
@@ -44,8 +47,23 @@ import { useSelectedGame } from "@/hooks/features/games/useGameFacade";
 import { useAllGameListFacade } from "@/hooks/features/games/useGameListFacade";
 import { useStore } from "@/store/appStore";
 import { DefaultGroup } from "@/types/collection";
-import { getGameCover, getGameDisplayName } from "@/utils/appUtils";
+import {
+	getGameBackground,
+	getGameBackgroundPosition,
+	getGameCover,
+	getGameDisplayName,
+} from "@/utils/appUtils";
 import i18n from "@/utils/i18n";
+import {
+	translateAliasesToZh,
+	translateDeveloperText,
+	translateSummaryToZhLite,
+} from "@/utils/metadataTranslation";
+import {
+	getCachedSummaryTranslation,
+	shouldAttemptOnlineTranslation,
+	translateSummaryOnline,
+} from "@/utils/onlineTranslation";
 import { translateTags } from "@/utils/tagTranslation";
 
 // 使用 React.lazy 懒加载 Tab 内容组件
@@ -94,12 +112,14 @@ export const Detail: React.FC = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const {
+		metadataTranslation,
 		tagTranslation,
 		setSelectedGameId,
 		setCurrentGroup,
 		setSelectedCategory,
 	} = useStore(
 		useShallow((s) => ({
+			metadataTranslation: s.metadataTranslation,
 			tagTranslation: s.tagTranslation,
 			setSelectedGameId: s.setSelectedGameId,
 			setCurrentGroup: s.setCurrentGroup,
@@ -111,6 +131,12 @@ export const Detail: React.FC = () => {
 	const virtualCategories = useVirtualCategories(displayAllGames);
 	const [tabIndex, setTabIndex] = useState(0);
 	const [showAllTags, setShowAllTags] = useState(false); // 控制标签折叠状态
+	const [isBackgroundExpanded, setIsBackgroundExpanded] = useState(false);
+	const [onlineSummary, setOnlineSummary] = useState<string | null>(null);
+	const [summaryTranslationState, setSummaryTranslationState] = useState<
+		"idle" | "loading" | "success" | "failed"
+	>("idle");
+	const [summaryRetryKey, setSummaryRetryKey] = useState(0);
 
 	const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
 		setTabIndex(newValue);
@@ -144,7 +170,9 @@ export const Detail: React.FC = () => {
 	const developerChips = useMemo(() => {
 		if (!selectedGame) return [];
 		const developerStr =
-			selectedGame.developer || t("category.unknownDeveloper");
+			(metadataTranslation
+				? translateDeveloperText(selectedGame.developer)
+				: selectedGame.developer) || t("category.unknownDeveloper");
 		const developers = developerStr
 			.split("/")
 			.map((dev) => dev.trim())
@@ -163,6 +191,88 @@ export const Detail: React.FC = () => {
 			/>
 		));
 	}, [selectedGame, t, handleDeveloperClick]);
+
+	const translatedSummary = useMemo(() => {
+		if (!selectedGame?.summary) {
+			return "";
+		}
+
+		if (onlineSummary) {
+			return onlineSummary;
+		}
+
+		return metadataTranslation
+			? translateSummaryToZhLite(selectedGame.summary)
+			: selectedGame.summary;
+	}, [metadataTranslation, onlineSummary, selectedGame?.summary]);
+
+	const translatedAliases = useMemo(() => {
+		if (!selectedGame?.aliases?.length) {
+			return [];
+		}
+
+		return metadataTranslation
+			? translateAliasesToZh(selectedGame.aliases)
+			: selectedGame.aliases;
+	}, [metadataTranslation, selectedGame?.aliases]);
+
+	const translatedTags = useMemo(() => {
+		if (!selectedGame?.tags?.length) {
+			return [];
+		}
+
+		return translateTags(
+			selectedGame.tags,
+			metadataTranslation || tagTranslation,
+		);
+	}, [metadataTranslation, selectedGame?.tags, tagTranslation]);
+
+	useEffect(() => {
+		let cancelled = false;
+
+		const loadOnlineSummary = async () => {
+			const sourceSummary = selectedGame?.summary;
+			if (!metadataTranslation || !sourceSummary) {
+				setOnlineSummary(null);
+				setSummaryTranslationState("idle");
+				return;
+			}
+
+			if (!shouldAttemptOnlineTranslation(sourceSummary)) {
+				setOnlineSummary(sourceSummary);
+				setSummaryTranslationState("success");
+				return;
+			}
+
+			const cached = getCachedSummaryTranslation(sourceSummary);
+			if (cached) {
+				setOnlineSummary(cached);
+				setSummaryTranslationState("success");
+				return;
+			}
+
+			setOnlineSummary(null);
+			setSummaryTranslationState("loading");
+			const translated = await translateSummaryOnline(sourceSummary);
+			if (!cancelled && translated) {
+				setOnlineSummary(translated);
+				setSummaryTranslationState("success");
+			} else if (!cancelled) {
+				setSummaryTranslationState("failed");
+			}
+		};
+
+		void loadOnlineSummary();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		metadataTranslation,
+		selectedGame?.id,
+		selectedGame?.summary,
+		summaryRetryKey,
+	]);
 
 	const activePage = useActivePage();
 	const location = useLocation();
@@ -232,6 +342,58 @@ export const Detail: React.FC = () => {
 			sx={{ maxWidth: "100% !important" }}
 		>
 			<Box className="p-2">
+				{getGameBackground(selectedGame) && (
+					<Box
+						className={`relative mb-4 overflow-hidden rounded-4 transition-all duration-300 ${
+							isBackgroundExpanded ? "h-96" : "h-56"
+						}`}
+					>
+						<div
+							className="absolute inset-0"
+							style={{
+								backgroundImage: `url(${getGameBackground(selectedGame)})`,
+								backgroundSize: "cover",
+								backgroundPosition: getGameBackgroundPosition(selectedGame),
+								filter: "blur(2px)",
+								transform: "scale(1.03)",
+							}}
+						/>
+						<div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/65" />
+						<div className="absolute right-3 top-3 z-10">
+							<IconButton
+								size="small"
+								onClick={() => setIsBackgroundExpanded((prev) => !prev)}
+								className="bg-black/35 text-white hover:bg-black/55"
+							>
+								<ExpandMoreIcon
+									className={
+										isBackgroundExpanded
+											? "rotate-180 transition-transform duration-200"
+											: "transition-transform duration-200"
+									}
+								/>
+							</IconButton>
+						</div>
+						<div className="relative flex h-full items-end p-6">
+							<Box>
+								<Typography variant="h4" className="font-bold text-white">
+									{getGameDisplayName(selectedGame, i18n.language)}
+								</Typography>
+								<Typography variant="body1" className="mt-2 text-gray-200">
+									{(metadataTranslation
+										? translateDeveloperText(selectedGame.developer)
+										: selectedGame.developer) || "-"}
+								</Typography>
+								{translatedAliases.length > 0 && (
+									<Typography variant="body2" className="mt-2 text-gray-300">
+										{translatedAliases.slice(0, 3).join(" / ")}
+									</Typography>
+								)}
+							</Box>
+						</div>
+					</Box>
+				)}
+
 				{/* 顶部区域：图片和基本信息 */}
 				<Stack direction={{ xs: "column", md: "row" }} spacing={3}>
 					{/* 左侧：游戏图片 */}
@@ -372,7 +534,7 @@ export const Detail: React.FC = () => {
 								{t("pages.Detail.gameTags")}
 							</Typography>
 							<Stack direction="row" className="flex-wrap gap-1">
-								{translateTags(selectedGame.tags || [], tagTranslation)
+								{translatedTags
 									.slice(0, showAllTags ? undefined : 40) // 根据折叠状态显示标签数量
 									.map((tag) => (
 										<Chip
@@ -383,7 +545,7 @@ export const Detail: React.FC = () => {
 										/>
 									))}
 							</Stack>
-							{selectedGame.tags && selectedGame.tags.length > 40 && (
+							{translatedTags.length > 40 && (
 								<Typography
 									variant="body2"
 									color="primary"
@@ -397,6 +559,28 @@ export const Detail: React.FC = () => {
 								</Typography>
 							)}
 						</Box>
+						{translatedAliases.length > 0 && (
+							<Box className="mt-3">
+								<Typography
+									variant="subtitle2"
+									fontWeight="bold"
+									gutterBottom
+									component="div"
+								>
+									{t("pages.Detail.aliases", "别名")}
+								</Typography>
+								<Stack direction="row" className="flex-wrap gap-1">
+									{translatedAliases.slice(0, 12).map((alias) => (
+										<Chip
+											key={alias}
+											label={alias}
+											size="small"
+											variant="outlined"
+										/>
+									))}
+								</Stack>
+							</Box>
+						)}
 					</Box>
 				</Stack>
 
@@ -450,8 +634,76 @@ export const Detail: React.FC = () => {
 									className="mt-1 whitespace-pre-line"
 									component="div"
 								>
-									{selectedGame.summary}
+									{translatedSummary}
 								</Typography>
+								{metadataTranslation &&
+									selectedGame.summary &&
+									shouldAttemptOnlineTranslation(selectedGame.summary) &&
+									summaryTranslationState === "loading" && (
+										<Typography
+											variant="caption"
+											className="mt-2 block text-gray-500"
+										>
+											{t(
+												"pages.Detail.summaryTranslationPending",
+												"正在尝试在线翻译简介，若服务不可用将回退原文。",
+											)}
+										</Typography>
+									)}
+								{metadataTranslation &&
+									selectedGame.summary &&
+									shouldAttemptOnlineTranslation(selectedGame.summary) &&
+									summaryTranslationState === "failed" && (
+										<Stack
+											direction="row"
+											spacing={1}
+											className="mt-2 items-center"
+										>
+											<Typography variant="caption" className="text-amber-500">
+												{t(
+													"pages.Detail.summaryTranslationFailed",
+													"在线翻译失败，当前显示原文。",
+												)}
+											</Typography>
+											<Button
+												size="small"
+												variant="text"
+												onClick={() => setSummaryRetryKey((prev) => prev + 1)}
+											>
+												{t("pages.Detail.retryTranslation", "重试翻译")}
+											</Button>
+										</Stack>
+									)}
+								{metadataTranslation &&
+									selectedGame.summary &&
+									shouldAttemptOnlineTranslation(selectedGame.summary) &&
+									summaryTranslationState !== "failed" &&
+									summaryTranslationState !== "loading" && (
+										<Stack
+											direction="row"
+											spacing={1}
+											className="mt-2 items-center"
+										>
+											<Typography variant="caption" className="text-gray-500">
+												{summaryTranslationState === "success"
+													? t(
+															"pages.Detail.summaryTranslationReady",
+															"简介翻译已就绪。",
+														)
+													: t(
+															"pages.Detail.summaryTranslationIdle",
+															"可尝试在线翻译当前简介。",
+														)}
+											</Typography>
+											<Button
+												size="small"
+												variant="text"
+												onClick={() => setSummaryRetryKey((prev) => prev + 1)}
+											>
+												{t("pages.Detail.retryTranslation", "重试翻译")}
+											</Button>
+										</Stack>
+									)}
 							</Box>
 						)}
 					</TabPanel>

@@ -670,6 +670,8 @@ const VndbDataSettings = () => {
 			<Box className="pl-2 space-y-4">
 				<TagTranslationSettings />
 				<Divider sx={{ my: 2 }} />
+				<MetadataTranslationSettings />
+				<Divider sx={{ my: 2 }} />
 				<SpoilerLevelSettings />
 			</Box>
 		</Box>
@@ -695,6 +697,32 @@ const TagTranslationSettings = () => {
 				<Switch
 					checked={tagTranslation}
 					onChange={(e) => setTagTranslation(e.target.checked)}
+					color="primary"
+				/>
+			</Stack>
+		</Box>
+	);
+};
+
+const MetadataTranslationSettings = () => {
+	const { t } = useTranslation();
+	const metadataTranslation = useStore((s) => s.metadataTranslation);
+	const setMetadataTranslation = useStore((s) => s.setMetadataTranslation);
+
+	return (
+		<Box className="mb-6">
+			<Stack direction="row" alignItems="center" className="min-w-60">
+				<Box>
+					<InputLabel className="font-semibold mb-1">
+						{t("pages.Settings.metadataTranslation.title")}
+					</InputLabel>
+					<Typography variant="caption" color="text.secondary">
+						{t("pages.Settings.metadataTranslation.description")}
+					</Typography>
+				</Box>
+				<Switch
+					checked={metadataTranslation}
+					onChange={(e) => setMetadataTranslation(e.target.checked)}
 					color="primary"
 				/>
 			</Stack>

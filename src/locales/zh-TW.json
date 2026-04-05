@@ -455,6 +455,7 @@
 				"enterGameNote": "請輸入遊戲備註",
 				"gamePath": "遊戲路徑",
 				"hasCustomCover": "已設置自定封面",
+				"hasCustomBackground": "已設置自定背景圖",
 				"invalidGameId": "無效的遊戲ID",
 				"localPath": "可執行文件路徑",
 				"noteHelperText": "您可以為遊戲設置一個自定的顯示名稱，留空則使用默認名稱",
@@ -462,6 +463,14 @@
 				"previewSelected": "已選擇新圖片，保存後生效",
 				"releaseDate": "發佈日期",
 				"releaseDateHelperText": "遊戲的原始發佈日期",
+				"selectBackground": "選擇背景圖",
+				"removeBackground": "移除背景圖",
+				"expandBackground": "展開背景圖",
+				"collapseBackground": "收起背景圖",
+				"backgroundPositionLabel": "背景焦點位置",
+				"backgroundTop": "上",
+				"backgroundCenter": "中",
+				"backgroundBottom": "下",
 				"removeCustomCover": "移除自定封面",
 				"saveAllChanges": "保存所有更改",
 				"saveGameInfoFailed": "保存遊戲信息失敗",
@@ -485,7 +494,13 @@
 			"playTimeChart": "統計圖表",
 			"releaseDate": "發佈時間",
 			"todayPlayTime": "今日遊戲時長",
-			"totalPlayTime": "累計總時長"
+			"totalPlayTime": "累計總時長",
+			"summaryTranslationPending": "正在嘗試線上翻譯簡介，若服務不可用將回退原文。",
+			"summaryTranslationFailed": "線上翻譯失敗，目前顯示原文。",
+			"summaryTranslationReady": "簡介翻譯已就緒。",
+			"summaryTranslationIdle": "可嘗試線上翻譯目前簡介。",
+			"retryTranslation": "重試翻譯",
+			"forceTranslate": "強制翻譯"
 		},
 		"Settings": {
 			"about": {
@@ -614,6 +629,10 @@
 			"tagTranslation": {
 				"description": "開啟後將使用中文翻譯顯示遊戲標籤",
 				"title": "TAG翻譯"
+			},
+			"metadataTranslation": {
+				"description": "開啟後將優先使用內建詞典，把開發商、別名與簡介術語轉為中文顯示",
+				"title": "元資料輕量翻譯"
 			},
 			"timeTrackingMode": {
 				"description": "選擇遊戲時間的計算方式，影響遊戲運行時的時間顯示和統計記錄。",

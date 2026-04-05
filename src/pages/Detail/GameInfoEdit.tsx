@@ -1,4 +1,5 @@
 import DeleteIcon from "@mui/icons-material/Delete";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import SaveIcon from "@mui/icons-material/Save";
@@ -9,7 +10,9 @@ import {
 	CardContent,
 	Chip,
 	CircularProgress,
+	Collapse,
 	FormControlLabel,
+	Slider,
 	Stack,
 	Switch,
 	TextField,
@@ -22,14 +25,19 @@ import { useImagePreview } from "@/hooks/common/useImagePreview";
 import { snackbar } from "@/providers/snackBar";
 import type { GameData, UpdateGameParams } from "@/types";
 import {
+	formatGameBackgroundPosition,
+	getGameBackground,
+	getGameBackgroundPositionValue,
 	getGameCover,
 	getGameDisplayName,
 	getGameNsfwStatus,
 	handleExeFile,
 } from "@/utils/appUtils";
 import {
+	deleteGameCustomBackgrounds,
 	deleteGameCustomCovers,
 	selectImageFile,
+	uploadSelectedBackgroundImage,
 	uploadSelectedImage,
 } from "@/utils/customCover";
 import { getUserErrorMessage } from "@/utils/errors";
@@ -86,6 +94,9 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 	const [nsfw, setNsfw] = useState<boolean>(false);
 	const [releaseDate, setReleaseDate] = useState<string>("");
 	const [isLoading, setIsLoading] = useState(false);
+	const [backgroundPositionValue, setBackgroundPositionValue] =
+		useState<number>(getGameBackgroundPositionValue());
+	const [backgroundExpanded, setBackgroundExpanded] = useState(false);
 
 	// 标签输入的临时状态
 	const [aliasInput, setAliasInput] = useState<string>("");
@@ -104,10 +115,23 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 
 	// 添加临时封面状态，用于平滑过渡
 	const [tempCoverUrl, setTempCoverUrl] = useState<string | null>(null);
+	const [tempBackgroundUrl, setTempBackgroundUrl] = useState<string | null>(
+		null,
+	);
 	// 保存后等待父级数据刷新期间，锁定新封面，避免闪回旧封面
 	const [pendingCoverImage, setPendingCoverImage] = useState<string | null>(
 		null,
 	);
+	const [pendingBackgroundImage, setPendingBackgroundImage] = useState<
+		string | null
+	>(null);
+	const {
+		selectedPath: selectedBackgroundPath,
+		previewUrl: backgroundPreviewUrl,
+		selectImage: selectBackgroundImage,
+		cleanup: cleanupBackgroundPreview,
+	} = useImagePreview();
+	const [shouldDeleteBackground, setShouldDeleteBackground] = useState(false);
 
 	// 1. 提取初始化函数
 	const initForm = useCallback(
@@ -120,10 +144,16 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 			setDeveloper(game.developer ?? "");
 			setNsfw(getGameNsfwStatus(game) ?? false);
 			setReleaseDate(game.date ?? "");
+			setBackgroundPositionValue(
+				getGameBackgroundPositionValue(game.custom_data?.background_position),
+			);
+			setBackgroundExpanded(false);
 			setShouldDeleteImage(false);
+			setShouldDeleteBackground(false);
 			cleanupPreview();
+			cleanupBackgroundPreview();
 		},
-		[cleanupPreview],
+		[cleanupPreview, cleanupBackgroundPreview],
 	); // cleanupPreview 来自 hook，通常是稳定的
 
 	// 同步 selectedGame prop 到内部状态
@@ -141,7 +171,10 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 			setDeveloper("");
 			setNsfw(false);
 			setReleaseDate("");
+			setBackgroundPositionValue(getGameBackgroundPositionValue());
+			setBackgroundExpanded(false);
 			setShouldDeleteImage(false);
+			setShouldDeleteBackground(false);
 		}
 	}, [
 		// 1. 切换游戏必重置
@@ -167,6 +200,16 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 		}
 	}, [pendingCoverImage, selectedGame?.custom_data?.image]);
 
+	useEffect(() => {
+		if (!pendingBackgroundImage) return;
+		if (
+			selectedGame?.custom_data?.background_image === pendingBackgroundImage
+		) {
+			setPendingBackgroundImage(null);
+			setTempBackgroundUrl(null);
+		}
+	}, [pendingBackgroundImage, selectedGame?.custom_data?.background_image]);
+
 	// 检查是否有任何更改
 	// 重要：比较时必须使用"展平后的原始值"作为基准，与初始化时一致
 	const hasChanges = () => {
@@ -186,6 +229,12 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 			gameNote !== currentCustomName ||
 			selectedImagePath !== null || // 有选择的图片但未保存
 			shouldDeleteImage ||
+			selectedBackgroundPath !== null ||
+			shouldDeleteBackground ||
+			backgroundPositionValue !==
+				getGameBackgroundPositionValue(
+					selectedGame.custom_data?.background_position,
+				) ||
 			JSON.stringify(aliases) !==
 				JSON.stringify(selectedGame.custom_data?.aliases ?? []) ||
 			summary !== originalSummary ||
@@ -195,6 +244,46 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 			nsfw !== originalNsfw ||
 			releaseDate !== originalDate
 		);
+	};
+
+	const handleCustomBackgroundSelect = async () => {
+		if (!selectedGame || typeof selectedGame.id !== "number") {
+			snackbar.error(
+				t("pages.Detail.GameInfoEdit.invalidGameId", "无效的游戏ID"),
+			);
+			return;
+		}
+
+		try {
+			const imagePath = await selectImageFile();
+			if (!imagePath) return;
+			setShouldDeleteBackground(false);
+			selectBackgroundImage(imagePath);
+		} catch (error) {
+			snackbar.error(
+				`${t("pages.Detail.GameInfoEdit.selectImageFailed", "选择图片失败")}: ${getUserErrorMessage(error, t)}`,
+			);
+		}
+	};
+
+	const getCurrentBackgroundUrl = () => {
+		if (shouldDeleteBackground) {
+			return null;
+		}
+		if (tempBackgroundUrl) return tempBackgroundUrl;
+		if (backgroundPreviewUrl) return backgroundPreviewUrl;
+		if (!selectedGame) return null;
+		return getGameBackground(selectedGame);
+	};
+
+	const hasVisibleBackground = Boolean(getCurrentBackgroundUrl());
+	const backgroundPosition = formatGameBackgroundPosition(
+		backgroundPositionValue,
+	);
+
+	const handleRemoveCustomBackground = () => {
+		setShouldDeleteBackground(true);
+		cleanupBackgroundPreview();
 	};
 
 	// 处理选择可执行文件路径
@@ -331,6 +420,7 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 
 		try {
 			let uploadedImageExt: string | null | undefined;
+			let uploadedBackgroundExt: string | null | undefined;
 
 			// 1. 先处理副作用：上传图片或删除图片
 			if (shouldDeleteImage && selectedGame.id) {
@@ -344,12 +434,24 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 				);
 			}
 
+			if (shouldDeleteBackground && selectedGame.id) {
+				await deleteGameCustomBackgrounds(selectedGame.id);
+				uploadedBackgroundExt = null;
+			} else if (selectedBackgroundPath && selectedGame.id) {
+				uploadedBackgroundExt = await uploadSelectedBackgroundImage(
+					selectedGame.id,
+					selectedBackgroundPath,
+				);
+			}
+
 			// 2. 纯逻辑：使用纯函数构建 Payload
 			const updateData = buildGameInfoUpdatePayload(selectedGame, {
 				newLocalPath: localPath,
 				newName: gameNote,
 				language: i18n.language,
 				newImageExt: uploadedImageExt,
+				newBackgroundImageExt: uploadedBackgroundExt,
+				newBackgroundPosition: backgroundPosition,
 				newAliases: aliases,
 				newSummary: summary,
 				newTags: tags,
@@ -383,9 +485,26 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 				setTempCoverUrl(null);
 			}
 
+			if (uploadedBackgroundExt && typeof uploadedBackgroundExt === "string") {
+				setPendingBackgroundImage(uploadedBackgroundExt);
+				const newBackgroundUrl = getGameBackground({
+					...selectedGame,
+					custom_data: {
+						...selectedGame.custom_data,
+						background_image: uploadedBackgroundExt,
+						background_position: backgroundPosition,
+					},
+				});
+				setTempBackgroundUrl(newBackgroundUrl);
+			} else if (uploadedBackgroundExt === null) {
+				setPendingBackgroundImage(null);
+				setTempBackgroundUrl(null);
+			}
+
 			// 延迟清理预览状态，给新封面时间加载
 			setTimeout(() => {
 				cleanupPreview();
+				cleanupBackgroundPreview();
 			}, 100);
 		} catch (error) {
 			snackbar.error(
@@ -404,6 +523,127 @@ export const GameInfoEdit: React.FC<GameInfoEditProps> = ({
 					<Typography variant="h6" gutterBottom>
 						{t("pages.Detail.GameInfoEdit.coverAndBasicInfo", "封面与基本信息")}
 					</Typography>
+
+					<Box className="mb-4 overflow-hidden rounded-4 border border-white/8 bg-[#11161c]">
+						<div
+							className={backgroundExpanded ? "h-72 w-full" : "h-40 w-full"}
+							style={{
+								backgroundImage: getCurrentBackgroundUrl()
+									? `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.55)), url(${getCurrentBackgroundUrl()})`
+									: "linear-gradient(135deg, rgba(25,31,39,1), rgba(15,18,24,1))",
+								backgroundSize: "cover",
+								backgroundPosition: backgroundPosition,
+							}}
+						/>
+						<Box className="flex flex-wrap items-center gap-2 border-t border-white/8 px-3 py-3">
+							<Button
+								variant="outlined"
+								onClick={handleCustomBackgroundSelect}
+								startIcon={<PhotoCameraIcon />}
+								disabled={isLoading || disabled || !selectedGame}
+								size="small"
+							>
+								{t("pages.Detail.GameInfoEdit.selectBackground", "选择背景图")}
+							</Button>
+							{hasVisibleBackground && !shouldDeleteBackground && (
+								<Button
+									variant="outlined"
+									onClick={handleRemoveCustomBackground}
+									startIcon={<DeleteIcon />}
+									disabled={isLoading || disabled}
+									color="error"
+									size="small"
+								>
+									{t(
+										"pages.Detail.GameInfoEdit.removeBackground",
+										"移除背景图",
+									)}
+								</Button>
+							)}
+							<Button
+								variant="text"
+								onClick={() => setBackgroundExpanded((prev) => !prev)}
+								endIcon={
+									<ExpandMoreIcon
+										className={
+											backgroundExpanded
+												? "rotate-180 transition-transform"
+												: "transition-transform"
+										}
+									/>
+								}
+								size="small"
+							>
+								{backgroundExpanded
+									? t(
+											"pages.Detail.GameInfoEdit.collapseBackground",
+											"收起背景图",
+										)
+									: t(
+											"pages.Detail.GameInfoEdit.expandBackground",
+											"展开背景图",
+										)}
+							</Button>
+						</Box>
+						<Box className="px-4 pb-4 pt-2">
+							<Typography variant="caption" className="text-gray-400">
+								{t(
+									"pages.Detail.GameInfoEdit.backgroundPositionLabel",
+									"背景焦点位置",
+								)}
+								: {Math.round(backgroundPositionValue)}%
+							</Typography>
+							<Slider
+								value={backgroundPositionValue}
+								onChange={(_, value) => {
+									setBackgroundPositionValue(
+										Array.isArray(value) ? value[0] : value,
+									);
+								}}
+								min={0}
+								max={100}
+								step={1}
+								valueLabelDisplay="auto"
+								valueLabelFormat={(value) => `${value}%`}
+								disabled={!hasVisibleBackground}
+								marks={[
+									{
+										value: 0,
+										label: t("pages.Detail.GameInfoEdit.backgroundTop", "上"),
+									},
+									{
+										value: 50,
+										label: t(
+											"pages.Detail.GameInfoEdit.backgroundCenter",
+											"中",
+										),
+									},
+									{
+										value: 100,
+										label: t(
+											"pages.Detail.GameInfoEdit.backgroundBottom",
+											"下",
+										),
+									},
+								]}
+							/>
+							<Collapse in={backgroundExpanded} timeout={180}>
+								<Box className="mt-3 overflow-hidden rounded-3 border border-white/8 bg-[#0d1117]">
+									<div
+										className="h-110 w-full"
+										style={{
+											backgroundImage: getCurrentBackgroundUrl()
+												? `url(${getCurrentBackgroundUrl()})`
+												: "linear-gradient(135deg, rgba(25,31,39,1), rgba(15,18,24,1))",
+											backgroundSize: "contain",
+											backgroundRepeat: "no-repeat",
+											backgroundPosition: "center center",
+										}}
+									/>
+								</Box>
+							</Collapse>
+						</Box>
+					</Box>
 
 					<Stack direction={{ xs: "column", md: "row" }} spacing={3}>
 						{/* 左侧：封面预览和操作 */}

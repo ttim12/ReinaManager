@@ -455,6 +455,7 @@
 				"enterGameNote": "请输入游戏备注",
 				"gamePath": "游戏路径",
 				"hasCustomCover": "已设置自定义封面",
+				"hasCustomBackground": "已设置自定义背景图",
 				"invalidGameId": "无效的游戏ID",
 				"localPath": "可执行文件路径",
 				"noteHelperText": "您可以为游戏设置一个自定义的显示名称，留空则使用默认名称",
@@ -462,6 +463,14 @@
 				"previewSelected": "已选择新图片，保存后生效",
 				"releaseDate": "发行日期",
 				"releaseDateHelperText": "游戏的发行日期",
+				"selectBackground": "选择背景图",
+				"removeBackground": "移除背景图",
+				"expandBackground": "展开背景图",
+				"collapseBackground": "收起背景图",
+				"backgroundPositionLabel": "背景焦点位置",
+				"backgroundTop": "上",
+				"backgroundCenter": "中",
+				"backgroundBottom": "下",
 				"removeCustomCover": "移除自定义封面",
 				"saveAllChanges": "保存所有更改",
 				"saveGameInfoFailed": "保存游戏信息失败",
@@ -485,7 +494,13 @@
 			"playTimeChart": "统计图表",
 			"releaseDate": "发布时间",
 			"todayPlayTime": "今日游戏时长",
-			"totalPlayTime": "累计总时长"
+			"totalPlayTime": "累计总时长",
+			"summaryTranslationPending": "正在尝试在线翻译简介，若服务不可用将回退原文。",
+			"summaryTranslationFailed": "在线翻译失败，当前显示原文。",
+			"summaryTranslationReady": "简介翻译已就绪。",
+			"summaryTranslationIdle": "可尝试在线翻译当前简介。",
+			"retryTranslation": "重试翻译",
+			"forceTranslate": "强制翻译"
 		},
 		"Settings": {
 			"about": {
@@ -614,6 +629,10 @@
 			"tagTranslation": {
 				"description": "开启后将使用中文翻译显示游戏标签",
 				"title": "TAG翻译"
+			},
+			"metadataTranslation": {
+				"description": "开启后将优先用内置词典把开发商、别名和简介术语转换为中文显示",
+				"title": "元数据轻量翻译"
 			},
 			"timeTrackingMode": {
 				"description": "选择游戏时间的计算方式，影响游戏运行时的时间显示和统计记录。",
